@@ -1,5 +1,7 @@
 # GalaxySend for Claude
 
+<p align="center"><img src="media/how-it-works.gif" alt="A note is encrypted on your computer, GalaxySend stores only scrambled data, and your coworker's browser decrypts it with the key in the link" width="720"></p>
+
 Let Claude send notes, secrets and files as **end-to-end encrypted, expiring links** from [GalaxySend](https://send.galaxyorb.cloud), and open links sent to you.
 
 - Encrypted on your computer before upload, with the same code as the website. GalaxySend stores only encrypted data and never gets the key: it is in the link after `#`.
