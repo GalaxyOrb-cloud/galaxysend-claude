@@ -23,10 +23,16 @@ Then ask Claude, e.g. "send me ~/videos/demo.mp4 with GalaxySend". The first tim
 | Tool | What it does |
 |---|---|
 | `send` | Note text, a file's contents, one value from an env file, and/or one file → link |
-| `open_note` | Open a link someone sent you; with `save_to`, straight to disk |
+| `open_note` | Open a link someone sent you; with `save_to`, straight to disk (never overwrites; can add a line to `.env`) |
 | `list_notes`, `delete_note` | See whether your links were opened; delete one |
 | `status` | Your membership and limits |
 | `sign_in`, `finish_sign_in`, `sign_out` | Connect and disconnect this computer |
+
+## Guides
+- [How to send a file from Claude Code with a secure link](https://galaxyorb.cloud/guides/send-files-from-claude-code)
+- [How to share an API key from Claude Code without it showing in the chat](https://galaxyorb.cloud/guides/share-api-key-from-claude-code)
+- [How to give Claude Code a password, API key or secret file without pasting it](https://galaxyorb.cloud/guides/give-claude-code-a-secret)
+- [How to use API keys with Claude Code without exposing them](https://galaxyorb.cloud/guides/keep-api-keys-secret-from-claude-code)
 
 ## Good to know
 - Text you type into the chat has been seen by the AI service you use. To keep a secret out of it, ask Claude to send it from a file (`env_key` / `text_file`).

@@ -3,7 +3,7 @@
 // computer with the same code as the website (lib/ is a copy of public/js), so GalaxySend never sees
 // a note, a file or a key. The sign-in token is kept in a file only this user can read, and never
 // shown to the model.
-import { chmod, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { appendFile, chmod, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { createWriteStream, openAsBlob } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -22,7 +22,7 @@ if (major < 20) {
 const { decryptNotePayload, encryptNote, fromB64url, newRawKey, pinProof } = await import('./lib/crypto.js');
 const { decryptStream, formatBytes, uploadFile } = await import('./lib/files.js');
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const BASE = (process.env.GALAXYSEND_URL || 'https://send.galaxyorb.cloud').replace(/\/+$/, '');
 const DIR = join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'galaxysend');
 const TOKEN_FILE = join(DIR, 'token.json');
@@ -118,6 +118,17 @@ export function envValue(text, key) {
     return v;
   }
   return null;
+}
+
+const exists = (p) => stat(p).then(() => true, () => false); // log-ok: a missing path is the answer "no"
+/** The path itself if it's free, else "name (2).ext", "name (3).ext"…: never overwrites anything. */
+async function freeName(path) {
+  if (!(await exists(path))) return path;
+  const ext = extname(path);
+  for (let n = 2; ; n += 1) {
+    const p = `${path.slice(0, path.length - ext.length)} (${n})${ext}`;
+    if (!(await exists(p))) return p;
+  }
 }
 
 /** /n/<id>#<key> on this GalaxySend, or an error. */
@@ -307,12 +318,17 @@ const TOOLS = [
       properties: {
         link: { type: 'string', description: 'The full link including the part after #' },
         pin: { type: 'string', description: 'The PIN, if the sender set one' },
-        save_to: { type: 'string', description: 'File (or existing folder, for a file note) to save to. Text is saved with owner-only permissions.' },
+        save_to: { type: 'string', description: 'New file, or existing folder, to save to. Never overwrites: an existing file is refused unless append is true. Text is saved with owner-only permissions.' },
+        append: { type: 'boolean', description: 'Add the note text to the end of the existing save_to file (e.g. a line for .env) instead of refusing.' },
       },
       required: ['link'],
     },
-    async run({ link, pin, save_to }, progress) {
+    async run({ link, pin, save_to, append = false }, progress) {
       const { id, key } = parseLink(link);
+      // Checked before opening: a read-once note must not be used up and then fail to save.
+      const target = save_to ? resolve(save_to) : null;
+      const targetStat = target ? await stat(target).catch(() => null) : null; // log-ok: a missing path is fine, it is created
+      if (targetStat?.isFile() && !append) fail(`${target} already exists. Choose a new file name, or set append to add the text to the end of it.`);
       let raw;
       try {
         raw = fromB64url(key);
@@ -332,8 +348,8 @@ const TOOLS = [
       let savedFile = null;
       if (meta && r.data.file) {
         const safeName = basename(String(meta.n || 'file')).replace(/[^\p{L}\p{N} ._()-]/gu, '_') || 'file';
-        let dest = resolve(save_to || safeName);
-        if (save_to && (await stat(dest).catch(() => null))?.isDirectory()) dest = join(dest, safeName); // log-ok: a missing path is fine, it is created
+        const folder = targetStat?.isDirectory() ? target : targetStat ? dirname(target) : null;
+        const dest = await freeName(folder ? join(folder, safeName) : target ?? resolve(safeName));
         await mkdir(dirname(dest), { recursive: true });
         const res = await fetch(r.data.file.url);
         if (!res.ok) fail(`Downloading the file failed (${res.status}). It stays downloadable until ${r.data.file.availableUntil}; try again with the same link only if the note was not read-once.`);
@@ -359,8 +375,12 @@ const TOOLS = [
       }
 
       if (text) {
-        if (save_to) {
-          const dest = savedFile ? `${savedFile}.message.txt` : resolve(save_to);
+        if (target && !savedFile && targetStat?.isFile()) {
+          const old = await readFile(target, 'utf8');
+          await appendFile(target, `${old && !old.endsWith('\n') ? '\n' : ''}${text}${text.endsWith('\n') ? '' : '\n'}`);
+          out.push(`Text added to the end of ${target} (${text.length} characters, not shown here).`);
+        } else if (target) {
+          const dest = await freeName(savedFile ? `${savedFile}.message.txt` : targetStat?.isDirectory() ? join(target, 'note.txt') : target);
           await mkdir(dirname(dest), { recursive: true });
           await writeFile(dest, text, { mode: 0o600 });
           out.push(`Text saved to ${dest} (${text.length} characters, owner-only permissions, not shown here).`);

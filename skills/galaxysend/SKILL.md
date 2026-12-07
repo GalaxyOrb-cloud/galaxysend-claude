@@ -20,4 +20,4 @@ If a tool says "Not signed in", call `sign_in`, show the user the link, and ask 
 
 ## Opening a link
 - `open_note` uses up a read-once link. Only open it when the user asks.
-- For secrets, pass `save_to` (e.g. a `.env` path) so the value is written to disk and never shown in the chat.
+- For secrets, pass `save_to` so the value is written to disk and never shown in the chat. It never overwrites: use a new file name, or an existing file such as `.env` with `append: true` to add the note's text (e.g. a `KEY=value` line) to its end. Ask the sender to put the whole `KEY=value` line in the note when it's meant for `.env`.
