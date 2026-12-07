@@ -1,0 +1,9 @@
+{
+  "name": "galaxysend",
+  "version": "0.1.0",
+  "description": "Send notes, secrets and files as end-to-end encrypted, expiring GalaxySend links, and open links sent to you. Encrypted on your computer.",
+  "author": { "name": "GalaxyOrb", "url": "https://galaxyorb.cloud" },
+  "repository": "https://github.com/GalaxyOrb-cloud/galaxysend-claude",
+  "homepage": "https://send.galaxyorb.cloud",
+  "keywords": ["secrets", "file sharing", "encryption", "one-time link"]
+}
